@@ -2,7 +2,23 @@ from rest_framework import serializers
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from rest_framework.validators import UniqueValidator
+from .models import Analisis
 
+class AnalisisSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Analisis
+        # Aquí definimos los campos manualmente, excluyendo 'id_user'
+        fields = ['texto',"tristeza","felicidad", "sorpresa", "miedo", "ira"]  # Pon los campos que quieres incluir
+
+    def create(self, validated_data):
+        # Obtener el usuario autenticado desde el contexto
+        user = self.context['request'].user
+
+        # Asignar el id_user al usuario autenticado
+        validated_data['user_id'] = user.id # El campo id_user será el objeto del usuario, no el id
+
+        # Llamar al método `create` original para guardar el análisis
+        return super().create(validated_data)
 
 class RegisterSerializer(serializers.ModelSerializer):
     email = serializers.EmailField(
@@ -51,3 +67,18 @@ class UpdateUserSerializer(serializers.ModelSerializer):
 class ChangePasswordSerializer(serializers.Serializer):
     old_password = serializers.CharField(required=True)
     new_password = serializers.CharField(required=True, validators=[validate_password])
+
+class UserDetailSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = (
+            'id',
+            'username',
+            'email',
+            'first_name',
+            'last_name',
+            'is_staff',
+            'is_active',
+            'date_joined',
+            'last_login',
+        )

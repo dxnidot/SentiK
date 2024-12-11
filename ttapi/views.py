@@ -3,12 +3,102 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from django.contrib.auth.models import User
-from .serializers import UserSerializer, UpdateUserSerializer, ChangePasswordSerializer
+from .serializers import UserSerializer, UpdateUserSerializer, ChangePasswordSerializer, AnalisisSerializer
 from rest_framework.permissions import IsAuthenticated
 from django.contrib.auth.hashers import check_password
 from rest_framework.permissions import AllowAny
 import random
+from .serializers import RegisterSerializer  # Importa el RegisterSerializer
+from rest_framework import viewsets
+from .models import Analisis
 
+
+class AnalisisView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, *args, **kwargs):
+        # Obtener el usuario autenticado desde el token
+        user = request.user
+
+        # Filtrar los análisis pertenecientes al usuario autenticado
+        analisis = Analisis.objects.filter(user=user)
+
+        # Serializar los resultados
+        serializer = AnalisisSerializer(analisis, many=True)
+
+        return Response({
+            'data': serializer.data,
+            'message': 'Lista de análisis',
+            'code': status.HTTP_200_OK
+        })
+
+    def post(self, request, *args, **kwargs):
+        # Pasar el contexto de la solicitud al serializer
+        serializer = AnalisisSerializer(data=request.data, context={'request': request})
+        if serializer.is_valid():
+            serializer.save()
+            return Response({
+                'data': serializer.data,
+                'message': 'Análisis creado exitosamente',
+                'code': status.HTTP_201_CREATED
+            })
+        return Response({
+            'error': serializer.errors,
+            'message': 'Error al crear análisis',
+            'code': status.HTTP_400_BAD_REQUEST
+        })
+
+    def put(self, request, *args, **kwargs):
+        # Obtener el usuario autenticado desde el token
+        user = request.user
+
+        # Obtener el análisis que se quiere actualizar
+        analisis = Analisis.objects.get(id=kwargs['pk'])
+
+        # Verificar que el análisis pertenece al usuario autenticado
+        if analisis.user != user:
+            return Response({
+                'message': 'No tienes permiso para modificar este análisis',
+                'code': status.HTTP_403_FORBIDDEN
+            })
+
+        # Actualizar el análisis
+        serializer = AnalisisSerializer(analisis, data=request.data)
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response({
+                'data': serializer.data,
+                'message': 'Análisis actualizado correctamente',
+                'code': status.HTTP_200_OK
+            })
+        return Response({
+            'error': serializer.errors,
+            'message': 'Error al actualizar análisis',
+            'code': status.HTTP_400_BAD_REQUEST
+        })
+
+    def delete(self, request, *args, **kwargs):
+        # Obtener el usuario autenticado desde el token
+        user = request.user
+
+        # Obtener el análisis que se quiere eliminar
+        analisis = Analisis.objects.get(id=kwargs['pk'])
+
+        # Verificar que el análisis pertenece al usuario autenticado
+        if analisis.user != user:
+            return Response({
+                'message': 'No tienes permiso para eliminar este análisis',
+                'code': status.HTTP_403_FORBIDDEN
+            })
+
+        # Eliminar el análisis
+        analisis.delete()
+        return Response({
+            'message': 'Análisis eliminado correctamente',
+            'code': status.HTTP_204_NO_CONTENT
+        })
+    
 # Endpoint para obtener información del usuario autenticado
 class UserDetailView(APIView):
     permission_classes = [IsAuthenticated]
@@ -67,20 +157,20 @@ class ChangePasswordView(APIView):
                     'error': 'La contraseña actual es incorrecta',
                     'message': 'Error al cambiar la contraseña',
                     'code': status.HTTP_400_BAD_REQUEST
-                })
+                }, status=status.HTTP_400_BAD_REQUEST)  # Aquí se establece el código 400 en el Response
 
             user.set_password(serializer.validated_data['new_password'])
             user.save()
             return Response({
                 'message': 'Contraseña cambiada correctamente',
                 'code': status.HTTP_200_OK
-            })
+            }, status=status.HTTP_200_OK)  # Aquí se establece el código 200 en el Response
 
         return Response({
             'error': serializer.errors,
             'message': 'Error en la validación',
             'code': status.HTTP_400_BAD_REQUEST
-        })
+        }, status=status.HTTP_400_BAD_REQUEST)  # Se asegura que el código 400 se envíe correctamente
 class RegisterView(APIView):
     permission_classes = [AllowAny]
 
@@ -143,3 +233,13 @@ class EmotionSimulationView(APIView):
             'message': 'Simulación de emociones generada',
             'code': status.HTTP_200_OK
         }, status=status.HTTP_200_OK)
+from .serializers import UserDetailSerializer
+
+class MeView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, *args, **kwargs):
+        user = request.user
+        serializer = UserDetailSerializer(user)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
