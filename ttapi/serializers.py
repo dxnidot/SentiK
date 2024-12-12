@@ -82,3 +82,8 @@ class UserDetailSerializer(serializers.ModelSerializer):
             'date_joined',
             'last_login',
         )
+
+class SentimentAnalysisSerializer(serializers.Serializer):
+    texto = serializers.CharField()
+    sentimiento_dominante = serializers.CharField()
+    porcentajes = serializers.DictField(child=serializers.FloatField())

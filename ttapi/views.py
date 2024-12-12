@@ -8,9 +8,61 @@ from rest_framework.permissions import IsAuthenticated
 from django.contrib.auth.hashers import check_password
 from rest_framework.permissions import AllowAny
 import random
-from .serializers import RegisterSerializer  # Importa el RegisterSerializer
+from .serializers import RegisterSerializer, AnalisisSerializer, SentimentAnalysisSerializer  # Importa el RegisterSerializer
 from rest_framework import viewsets
 from .models import Analisis
+from .kmeans import centroidesCSV, analizarSentimiento
+
+class SentimentAnalysisView(APIView):
+    permission_classes = [AllowAny]
+    # Define el archivo CSV con los centroides (ajusta la ruta si es necesario)
+    archivo_csv = "ttapi/Lexicon.csv"
+
+    def post(self, request, *args, **kwargs):
+        # Obtener el texto del cuerpo de la solicitud
+        texto = request.data.get('texto', '').strip()
+
+        if not texto:
+            return Response({
+                'error': 'No se proporcionó texto',
+                'message': 'Debe enviar el campo "texto"',
+                'code': status.HTTP_400_BAD_REQUEST
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            # Cargar los centroides desde el archivo CSV
+            centroides = centroidesCSV(self.archivo_csv)
+
+            # Realizar el análisis de sentimiento
+            sentimiento_dominante, porcentajes = analizarSentimiento(texto, centroides)
+
+            # Preparar la respuesta para el serializador
+            resultado = {
+                'texto': texto,
+                'sentimiento_dominante': sentimiento_dominante,
+                'porcentajes': porcentajes
+            }
+
+            # Validar y serializar la respuesta
+            serializer = SentimentAnalysisSerializer(data=resultado)
+            if serializer.is_valid():
+                return Response({
+                    'data': serializer.data,
+                    'message': 'Análisis de sentimiento realizado exitosamente',
+                    'code': status.HTTP_200_OK
+                }, status=status.HTTP_200_OK)
+            else:
+                return Response({
+                    'error': serializer.errors,
+                    'message': 'Error al serializar los resultados del análisis',
+                    'code': status.HTTP_500_INTERNAL_SERVER_ERROR
+                }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except Exception as e:
+            return Response({
+                'error': str(e),
+                'message': 'Error al realizar el análisis de sentimiento',
+                'code': status.HTTP_500_INTERNAL_SERVER_ERROR
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 class AnalisisView(APIView):
