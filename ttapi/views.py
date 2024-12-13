@@ -150,7 +150,7 @@ class AnalisisView(APIView):
             'message': 'Análisis eliminado correctamente',
             'code': status.HTTP_204_NO_CONTENT
         })
-    
+
 # Endpoint para obtener información del usuario autenticado
 class UserDetailView(APIView):
     permission_classes = [IsAuthenticated]
@@ -272,12 +272,13 @@ class EmotionSimulationView(APIView):
 
         # Generar valores aleatorios para las emociones
         emociones = {
-            'Texto': texto,
-            'Tristeza': round(random.uniform(0, 1), 2),
-            'Felicidad': round(random.uniform(0, 1), 2),
-            'Sorpresa': round(random.uniform(0, 1), 2),
-            'Miedo': round(random.uniform(0, 1), 2),
-            'Ira': round(random.uniform(0, 1), 2),
+            'texto': texto,
+            'tristeza': round(random.uniform(0, 1), 2),
+            'alegria': round(random.uniform(0, 1), 2),
+            'sorpresa': round(random.uniform(0, 1), 2),
+            'miedo': round(random.uniform(0, 1), 2),
+            'enojo': round(random.uniform(0, 1), 2),
+            'repulsion': round(random.uniform(0, 1), 2),
         }
 
         return Response({
