@@ -11,11 +11,9 @@ SECRET_KEY = '***REMOVED***'
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
 
-CORS_ALLOWED_ORIGINS = [
-    "http://***REMOVED_HOST***:5173",
-]
+CORS_ALLOW_ALL_ORIGINS = True
 
 # Application definition
 
