@@ -2,6 +2,7 @@ import math
 import csv
 import unicodedata
 
+# Normalizar palabras (quitar acentos y convertir a minúsculas)
 def normalizar(palabra):
     return ''.join(c for c in unicodedata.normalize('NFD', palabra) if unicodedata.category(c) != 'Mn').lower().strip()
 
@@ -9,6 +10,7 @@ def normalizar(palabra):
 def distanciaEuclidiana(vectorTexto, vector):
     return math.sqrt(sum((x - y) ** 2 for x, y in zip(vectorTexto, vector)))
 
+# Cargar centroides desde el archivo CSV
 def centroidesCSV(archivo_csv):
     centroides = {}
     with open(archivo_csv, mode='r', encoding='utf-8') as file:
@@ -22,71 +24,45 @@ def centroidesCSV(archivo_csv):
             centroides[sentimiento][palabra] = peso
     return centroides
 
+# Eliminar stopwords y tokenizar
 def tokenizar(texto):
     stopwords = {"de", "el", "la", "y", "en", "a", "los", "las", "por", "con", "del", "al", "que", "un", "una", "este", "esta", "es", "muy"}
-    texto = texto.translate(str.maketrans("", "", ".,:;!?\"'()[]{}"))
+    texto = texto.translate(str.maketrans("", "", ".,:;¡¿!?\"'()[]{}"))
     palabras = texto.lower().split()
     palabrasFiltradas = [normalizar(palabra) for palabra in palabras if palabra not in stopwords]
     return palabrasFiltradas
 
-# Convertir un texto a un vector basado en los centroides
+# Convertir un texto a vector
 def textoVector(texto, centroides):
     palabras = tokenizar(texto)
-    vocabulario = set(palabra for c in centroides.values() for palabra in c)
+    vocabulario = list(set(palabra for c in centroides.values() for palabra in c))
     vector = []
+
     for palabra in vocabulario:
         peso = sum(centroides[sentimiento].get(palabra, 0) for sentimiento in centroides)
         frecuencia = palabras.count(palabra)
-        vector.append(frecuencia * peso)
+        contribucion = frecuencia * peso
+        vector.append(contribucion)
+
     return vector
 
-# Determinar el sentimiento dominante y devolver porcentajes
+
+# Analizar el sentimiento del texto
 def analizarSentimiento(texto, centroides):
-    vectorTexto = textoVector(texto, centroides)
-    print("\nVector del texto:", vectorTexto)
+    # Calcular contribuciones acumuladas por sentimiento
+    contribucionesPorSentimiento = {sentimiento: 0 for sentimiento in centroides}
 
-    # Convertimos cada sentimiento en su vector correspondiente
-    vectoresSentimientos = {
-        sentimiento: textoVector(" ".join(centroide.keys()), centroides)
-        for sentimiento, centroide in centroides.items()
-    }
-    # distancia euclidiana entre el texto y cada sentimiento
-    distancias = {
-        sentimiento: distanciaEuclidiana(vectorTexto, vector)
-        for sentimiento, vector in vectoresSentimientos.items()
-    }
-    print("\nDistancias euclidianas:", distancias)
+    # Calcular contribuciones directamente desde el vector
+    for i, palabra in enumerate(tokenizar(texto)):
+        for sentimiento in centroides:
+            contribucion = centroides[sentimiento].get(palabra, 0)
+            contribucionesPorSentimiento[sentimiento] += contribucion
 
-    maxDistancia = max(distancias.values())
-    similitudesEuclidiana = {sentimiento: maxDistancia - distancia for sentimiento, distancia in distancias.items()}
-    print("Similitudes euclidianas invertidas:", similitudesEuclidiana)
+    # Normalizar las contribuciones a porcentajes
+    totalContribuciones = sum(contribucionesPorSentimiento.values())
+    porcentaje = {sentimiento: (contrib / totalContribuciones) * 100 if totalContribuciones > 0 else 0.0
+                  for sentimiento, contrib in contribucionesPorSentimiento.items()}
 
-    # Convertir similitudes euclidianas a porcentajes
-    totalSimilitudesEuclidiana = sum(similitudesEuclidiana.values())
-    if totalSimilitudesEuclidiana == 0:
-        print("\nNo se encontraron palabras relevantes en el texto.")
-        porcentajeEuclidiana = {sentimiento: 0.0 for sentimiento in centroides.keys()}
-    else:
-        porcentajeEuclidiana = {sentimiento: (similitud / totalSimilitudesEuclidiana) * 100
-                                for sentimiento, similitud in similitudesEuclidiana.items()}
-
-    # Encontrar el sentimiento dominante
-    sentimientoDominanteEuclidiana = max(porcentajeEuclidiana, key=porcentajeEuclidiana.get)
-
-    return sentimientoDominanteEuclidiana, porcentajeEuclidiana
-
-# Programa principal
-if __name__ == "__main__":
-    archivo_csv = "Lexicon.csv"
-    texto = input("Escribe una frase para analizar su sentimiento: ")
-    # Cargar los centroides desde el archivo CSV
-    centroides = centroidesCSV(archivo_csv)
-
-    # Analizar el sentimiento del texto
-    sentimientoEuc, porcentajeEuc = analizarSentimiento(texto, centroides)
-
-    print(f"\nTexto analizado: {texto}")
-    print(f"\nSentimiento dominante (Euclidiana): {sentimientoEuc}")
-    print("\nPorcentajes:")
-    for s, p in porcentajeEuc.items():
-        print(f"{s}: {p:.2f}%")
+    # Determinar el sentimiento dominante
+    sentimientoDominante = max(porcentaje, key=porcentaje.get)
+    return sentimientoDominante, porcentaje

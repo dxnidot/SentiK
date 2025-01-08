@@ -68,11 +68,11 @@ WSGI_APPLICATION = 'ttapi.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'tt',  # Reemplaza con el nombre de tu base de datos
+        'NAME': 'tt',
         'USER': '***REMOVED_USER***',
         'PASSWORD': '***REMOVED_PASSWORD***',
-        'HOST': '***REMOVED_HOST***',  # O la IP donde está tu servidor de MariaDB
-        'PORT': '3306',  # El puerto predeterminado para MariaDB
+        'HOST': '***REMOVED_HOST***',
+        'PORT': '3306',
     }
 }
 
