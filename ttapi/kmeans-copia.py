@@ -77,7 +77,7 @@ def analizarSentimiento(texto, centroides):
 
 # Programa principal
 if __name__ == "__main__":
-    archivo_csv = "Lexicon.csv"
+    archivo_csv = "LexiconSimple.csv"
     texto = input("Escribe una frase para analizar su sentimiento: ")
     # Cargar los centroides desde el archivo CSV
     centroides = centroidesCSV(archivo_csv)

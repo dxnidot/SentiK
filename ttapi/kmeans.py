@@ -1,68 +1,56 @@
-import math
-import csv
-import unicodedata
+import numpy as np
 
-# Normalizar palabras (quitar acentos y convertir a minúsculas)
-def normalizar(palabra):
-    return ''.join(c for c in unicodedata.normalize('NFD', palabra) if unicodedata.category(c) != 'Mn').lower().strip()
+def euclidean_distance(point1, point2):
+    """
+    Calcula la distancia euclidiana entre dos puntos.
 
-# Función para calcular la distancia euclidiana
-def distanciaEuclidiana(vectorTexto, vector):
-    return math.sqrt(sum((x - y) ** 2 for x, y in zip(vectorTexto, vector)))
-
-# Cargar centroides desde el archivo CSV
-def centroidesCSV(archivo_csv):
-    centroides = {}
-    with open(archivo_csv, mode='r', encoding='utf-8') as file:
-        reader = csv.DictReader(file)
-        for fila in reader:
-            sentimiento = fila['Categoria'].strip()
-            palabra = normalizar(fila['Palabra'])
-            peso = float(fila['PFA'])
-            if sentimiento not in centroides:
-                centroides[sentimiento] = {}
-            centroides[sentimiento][palabra] = peso
-    return centroides
-
-# Eliminar stopwords y tokenizar
-def tokenizar(texto):
-    stopwords = {"de", "el", "la", "y", "en", "a", "los", "las", "por", "con", "del", "al", "que", "un", "una", "este", "esta", "es", "muy"}
-    texto = texto.translate(str.maketrans("", "", ".,:;¡¿!?\"'()[]{}"))
-    palabras = texto.lower().split()
-    palabrasFiltradas = [normalizar(palabra) for palabra in palabras if palabra not in stopwords]
-    return palabrasFiltradas
-
-# Convertir un texto a vector
-def textoVector(texto, centroides):
-    palabras = tokenizar(texto)
-    vocabulario = list(set(palabra for c in centroides.values() for palabra in c))
-    vector = []
-
-    for palabra in vocabulario:
-        peso = sum(centroides[sentimiento].get(palabra, 0) for sentimiento in centroides)
-        frecuencia = palabras.count(palabra)
-        contribucion = frecuencia * peso
-        vector.append(contribucion)
-
-    return vector
+    :param point1: np.array, coordenadas del primer punto
+    :param point2: np.array, coordenadas del segundo punto
+    :return: float, distancia euclidiana
+    """
+    return np.sqrt(np.sum((point1 - point2) ** 2))
 
 
-# Analizar el sentimiento del texto
-def analizarSentimiento(texto, centroides):
-    # Calcular contribuciones acumuladas por sentimiento
-    contribucionesPorSentimiento = {sentimiento: 0 for sentimiento in centroides}
+def kmeans_custom(data, k, max_iters=100, tolerance=1e-4):
+    """
+    Implementación manual de K-means.
 
-    # Calcular contribuciones directamente desde el vector
-    for i, palabra in enumerate(tokenizar(texto)):
-        for sentimiento in centroides:
-            contribucion = centroides[sentimiento].get(palabra, 0)
-            contribucionesPorSentimiento[sentimiento] += contribucion
+    :param data: np.array, datos de entrada, forma (n_samples, n_features)
+    :param k: int, número de clústeres
+    :param max_iters: int, número máximo de iteraciones
+    :param tolerance: float, tolerancia para la convergencia
+    :return: dict, con claves:
+             - 'centroids': np.array de forma (k, n_features)
+             - 'labels': np.array de forma (n_samples,)
+             - 'inertia': suma de distancias cuadradas dentro de los clústeres
+    """
+    n_samples, n_features = data.shape
+    centroids = data[np.random.choice(n_samples, k, replace=False)]
 
-    # Normalizar las contribuciones a porcentajes
-    totalContribuciones = sum(contribucionesPorSentimiento.values())
-    porcentaje = {sentimiento: (contrib / totalContribuciones) * 100 if totalContribuciones > 0 else 0.0
-                  for sentimiento, contrib in contribucionesPorSentimiento.items()}
+    for _ in range(max_iters):
+        # Asignar puntos a los clústeres más cercanos
+        labels = np.array([
+            np.argmin([euclidean_distance(point, centroid) for centroid in centroids])
+            for point in data
+        ])
 
-    # Determinar el sentimiento dominante
-    sentimientoDominante = max(porcentaje, key=porcentaje.get)
-    return sentimientoDominante, porcentaje
+        # Calcular nuevos centroides
+        new_centroids = np.array([data[labels == j].mean(axis=0) for j in range(k)])
+
+        # Verificar convergencia
+        if np.linalg.norm(new_centroids - centroids) < tolerance:
+            break
+
+        centroids = new_centroids
+
+    # Calcular la inercia
+    inertia = sum([
+        euclidean_distance(data[i], centroids[labels[i]]) ** 2
+        for i in range(n_samples)
+    ])
+
+    return {
+        "centroids": centroids,
+        "labels": labels,
+        "inertia": inertia
+    }

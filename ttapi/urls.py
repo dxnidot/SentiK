@@ -10,7 +10,8 @@ from .views import (
     EmotionSimulationView,
     MeView,
     AnalisisView,
-    SentimentAnalysisView
+    SentimentAnalysisView,
+    ClusterSentimentAnalysisView
 )
 
 urlpatterns = [
@@ -32,6 +33,7 @@ urlpatterns = [
     # Endpoint para cambiar la contraseña del usuario autenticado
     path('user/change-password/', ChangePasswordView.as_view(), name='change-password'),
     path('emotions/simulate/', EmotionSimulationView.as_view(), name='emotion-simulation'),
+    path('emotions/analasis/', ClusterSentimentAnalysisView.as_view(), name='emotion-simulation'),
     path('me/', MeView.as_view(), name='me'),  # Agregar la ruta
     path('me/analsis', AnalisisView.as_view(), name='Analisis'),  # Agregar la ruta
     path('sentiment-analysis/', SentimentAnalysisView.as_view(), name='sentiment-analysis'),
