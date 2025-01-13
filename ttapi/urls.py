@@ -10,7 +10,6 @@ from .views import (
     EmotionSimulationView,
     MeView,
     AnalisisView,
-    SentimentAnalysisView,
     ClusterSentimentAnalysisView
 )
 
@@ -35,6 +34,5 @@ urlpatterns = [
     path('emotions/simulate/', EmotionSimulationView.as_view(), name='emotion-simulation'),
     path('emotions/analasis/', ClusterSentimentAnalysisView.as_view(), name='emotion-simulation'),
     path('me/', MeView.as_view(), name='me'),  # Agregar la ruta
-    path('me/analsis', AnalisisView.as_view(), name='Analisis'),  # Agregar la ruta
-    path('sentiment-analysis/', SentimentAnalysisView.as_view(), name='sentiment-analysis'),
+    path('me/analsis', AnalisisView.as_view(), name='Analisis'),
 ]

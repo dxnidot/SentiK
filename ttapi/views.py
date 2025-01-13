@@ -3,15 +3,14 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from django.contrib.auth.models import User
-from .serializers import UserSerializer, UpdateUserSerializer, ChangePasswordSerializer, AnalisisSerializer
+from .serializers import UserSerializer, UpdateUserSerializer, ChangePasswordSerializer
 from rest_framework.permissions import IsAuthenticated
 from django.contrib.auth.hashers import check_password
 from rest_framework.permissions import AllowAny
 import random
-from .serializers import RegisterSerializer, AnalisisSerializer, SentimentAnalysisSerializer  # Importa el RegisterSerializer
+from .serializers import RegisterSerializer, AnalisisSerializer
 from rest_framework import viewsets
 from .models import Analisis
-from .kmeanssimple import centroidesCSV, analizarSentimiento
 import numpy as np
 from sklearn.decomposition import PCA
 from .kmeans import kmeans_custom  # Implementación personalizada de KMeans
@@ -22,7 +21,7 @@ from rest_framework.response import Response
 from rest_framework import status
 import numpy as np
 from .kmeans import kmeans_custom  # Importar el k-means personalizado
-from .lexicon import lexicon  # Suponiendo que tienes un archivo lexicon.py con los vectores emocionales
+from .lexicon import lexicon
 
 class ClusterSentimentAnalysisView(APIView):
     permission_classes = [AllowAny]
@@ -131,60 +130,6 @@ class ClusterSentimentAnalysisView(APIView):
             return Response({
                 'error': str(e),
                 'message': 'Error al realizar el análisis de clustering.',
-                'code': status.HTTP_500_INTERNAL_SERVER_ERROR
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
-
-
-class SentimentAnalysisView(APIView):
-    permission_classes = [AllowAny]
-    # Define el archivo CSV con los centroides (ajusta la ruta si es necesario)
-    archivo_csv = "ttapi/LexiconSimple.csv"
-
-    def post(self, request, *args, **kwargs):
-        # Obtener el texto del cuerpo de la solicitud
-        texto = request.data.get('texto', '').strip()
-
-        if not texto:
-            return Response({
-                'error': 'No se proporcionó texto',
-                'message': 'Debe enviar el campo "texto"',
-                'code': status.HTTP_400_BAD_REQUEST
-            }, status=status.HTTP_400_BAD_REQUEST)
-
-        try:
-            # Cargar los centroides desde el archivo CSV
-            centroides = centroidesCSV(self.archivo_csv)
-
-            # Realizar el análisis de sentimiento
-            sentimiento_dominante, porcentajes = analizarSentimiento(texto, centroides)
-
-            # Preparar la respuesta para el serializador
-            resultado = {
-                'texto': texto,
-                'sentimiento_dominante': sentimiento_dominante,
-                'porcentajes': porcentajes
-            }
-
-            # Validar y serializar la respuesta
-            serializer = SentimentAnalysisSerializer(data=resultado)
-            if serializer.is_valid():
-                return Response({
-                    'data': serializer.data,
-                    'message': 'Análisis de sentimiento realizado exitosamente',
-                    'code': status.HTTP_200_OK
-                }, status=status.HTTP_200_OK)
-            else:
-                return Response({
-                    'error': serializer.errors,
-                    'message': 'Error al serializar los resultados del análisis',
-                    'code': status.HTTP_500_INTERNAL_SERVER_ERROR
-                }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        except Exception as e:
-            return Response({
-                'error': str(e),
-                'message': 'Error al realizar el análisis de sentimiento',
                 'code': status.HTTP_500_INTERNAL_SERVER_ERROR
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

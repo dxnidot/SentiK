@@ -8,7 +8,7 @@ class AnalisisSerializer(serializers.ModelSerializer):
     class Meta:
         model = Analisis
         # Aquí definimos los campos manualmente, excluyendo 'id_user'
-        fields = ['texto',"tristeza","alegria", "sorpresa", "miedo", "enojo", "repulsion"]  # Pon los campos que quieres incluir
+        fields = ['texto',"tristeza","alegria", "sorpresa", "miedo", "enojo", "repulsion"]
 
     def create(self, validated_data):
         # Obtener el usuario autenticado desde el contexto
