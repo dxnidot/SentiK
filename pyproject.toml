@@ -20,5 +20,5 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = "ttapi.settings"
+DJANGO_SETTINGS_MODULE = "ttapi.settings_test"
 testpaths = ["tests"]
