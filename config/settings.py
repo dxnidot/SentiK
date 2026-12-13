@@ -15,12 +15,37 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.environ['DJANGO_SECRET_KEY']
 
+
+def _env_bool(name, default=False):
+    """Lee una variable de entorno booleana; sin definir, usa el default."""
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def _env_list(name, default_csv):
+    """Lee una lista separada por comas de una variable de entorno."""
+    raw = os.environ.get(name, default_csv)
+    return [item.strip() for item in raw.split(',') if item.strip()]
+
+
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Por defecto (sin DJANGO_DEBUG definida) queda en False, el valor seguro.
+DEBUG = _env_bool('DJANGO_DEBUG', default=False)
 
-ALLOWED_HOSTS = ['*']
+# Por defecto solo permite localhost/127.0.0.1 (desarrollo); en produccion
+# hay que definir DJANGO_ALLOWED_HOSTS con los hosts reales, separados por coma.
+ALLOWED_HOSTS = _env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
 
-CORS_ALLOW_ALL_ORIGINS = True
+# Nunca '*': por defecto solo permite origenes locales tipicos de un
+# frontend en desarrollo; en produccion hay que definir
+# DJANGO_CORS_ALLOWED_ORIGINS con los origenes reales, separados por coma.
+CORS_ALLOW_ALL_ORIGINS = False
+CORS_ALLOWED_ORIGINS = _env_list(
+    'DJANGO_CORS_ALLOWED_ORIGINS',
+    'http://localhost:3000,http://127.0.0.1:3000',
+)
 
 # Application definition
 
