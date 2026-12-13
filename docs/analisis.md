@@ -28,7 +28,7 @@ fuente que lo confirme.)*
 - Tres implementaciones distintas y redundantes del mismo problema:
   - `ttapi/kmeans.py` → `kmeans_custom`: K-means genérico sobre vectores
     numpy, es el que usa la API real (`views.py:16`).
-  - `ttapi/lexicon.py`: diccionario Python de ~290 palabras → vector de
+  - `ttapi/lexicon.py`: diccionario Python de 536 palabras → vector de
     6 pesos. Es el lexicon que usa la API real.
   - `ttapi/kmeans-copia.py` y `ttapi/kmeanssimple.py`: dos variantes CLI
     standalone, basadas en otro lexicon distinto (`LexiconSimple.csv`),
@@ -73,7 +73,7 @@ un venv temporal y se corrió `manage.py check` y `manage.py runserver`.
 
 ### 4.1 Datos (lexicon)
 
-- `ttapi/lexicon.py` es un diccionario de ~290 entradas, **sin acentos
+- `ttapi/lexicon.py` es un diccionario de 536 entradas, **sin acentos
   normalizados**: la clave es `"alegría"` (con tilde) pero
   `ClusterSentimentAnalysisView.obtener_sentimiento` (`views.py:29-36`)
   busca la palabra tal como viene del texto, en minúsculas, sin quitar
