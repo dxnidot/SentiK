@@ -3,44 +3,14 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated, AllowAny
 import random
-import numpy as np
 
 from .serializers import AnalisisSerializer
 from .models import Analisis
-from .engines.kmeans import kmeans_custom
-from .data.lexicon import lexicon
+from .engines.clustering import analizar_sentimientos, AnalisisClusteringError
 
 
 class ClusterSentimentAnalysisView(APIView):
     permission_classes = [AllowAny]
-
-    def obtener_sentimiento(self, palabra):
-        """
-        Obtiene el vector de emociones para una palabra específica.
-        """
-        if palabra in lexicon:
-            return np.array(lexicon[palabra])  # Vector con valores de las emociones
-        else:
-            return np.zeros(6)  # Vector neutro si la palabra no está en el lexicon
-
-    def encontrar_k_optimo(self, data, max_k=7):
-        """
-        Encuentra el número óptimo de clusters utilizando la métrica de inercia.
-        Se detiene en el valor que muestre el mayor "codo" en la gráfica.
-        """
-        inercia = []
-        for k in range(1, min(max_k, len(data)) + 1):
-            resultado_kmeans = kmeans_custom(data, k)
-            inercia.append(resultado_kmeans["inertia"])
-
-        # Calcular el "codo" del gráfico utilizando la segunda derivada
-        codo = 0
-        if len(inercia) > 2:
-            diferencias = np.diff(inercia)
-            segundas_diferencias = np.diff(diferencias)
-            codo = np.argmax(-segundas_diferencias) + 2  # +2 para compensar el offset
-
-        return codo if codo > 0 else 1  # Si no se encuentra codo, retornar 1 cluster
 
     def post(self, request, *args, **kwargs):
         # Obtener los textos de la solicitud
@@ -53,66 +23,20 @@ class ClusterSentimentAnalysisView(APIView):
             }, status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            # Procesar los textos
-            X = []
-            frases_map = []
-            for texto in textos:
-                palabras = texto.lower().split()
-                vector_emocional = np.zeros(6)
-                for palabra in palabras:
-                    vector_emocional += self.obtener_sentimiento(palabra)
-                if np.any(vector_emocional):  # Agregar solo si hay sentimientos
-                    X.append(vector_emocional)
-                    frases_map.append(texto)
-
-            if not X:
-                return Response({
-                    'error': 'No se encontraron sentimientos en los textos proporcionados.',
-                    'message': 'Intente con textos diferentes o revise el lexicon.',
-                    'code': status.HTTP_400_BAD_REQUEST
-                }, status=status.HTTP_400_BAD_REQUEST)
-
-            X = np.array(X)
-
-            # Encontrar el número óptimo de clusters
-            k = self.encontrar_k_optimo(X)
-            if k > X.shape[0]:
-                return Response({
-                    'error': f'El número de clusters (k={k}) no puede ser mayor al número de textos ({X.shape[0]}).',
-                    'message': 'Intente con más textos o revise la lógica de selección de k.',
-                    'code': status.HTTP_400_BAD_REQUEST
-                }, status=status.HTTP_400_BAD_REQUEST)
-
-            # Realizar clustering con KMeans personalizado
-            resultado_kmeans = kmeans_custom(X, k)
-            labels = resultado_kmeans["labels"]
-            centroids = resultado_kmeans["centroids"]
-
-            # Formar la respuesta con clusters y ponderaciones
-            clusters = [
-                {
-                    "Alegría": float(centroide[0]) if not np.isnan(centroide[0]) else 0,
-                    "Tristeza": float(centroide[1]) if not np.isnan(centroide[1]) else 0,
-                    "Ira": float(centroide[2]) if not np.isnan(centroide[2]) else 0,
-                    "Sorpresa": float(centroide[3]) if not np.isnan(centroide[3]) else 0,
-                    "Miedo": float(centroide[4]) if not np.isnan(centroide[4]) else 0,
-                    "Disgusto": float(centroide[5]) if not np.isnan(centroide[5]) else 0,
-                } for centroide in centroids
-            ]
-
-            palabras = [
-                {
-                    "texto": frase,
-                    "cluster": f"Cluster {label + 1}"
-                } for frase, label in zip(frases_map, labels)
-            ]
-
+            resultado = analizar_sentimientos(textos)
             return Response({
-                "clusters": clusters,
-                "palabras": palabras,
-                "message": f"Clustering realizado con éxito usando {k} clusters.",
+                "clusters": resultado["clusters"],
+                "palabras": resultado["palabras"],
+                "message": f"Clustering realizado con éxito usando {resultado['k']} clusters.",
                 "code": status.HTTP_200_OK
             }, status=status.HTTP_200_OK)
+
+        except AnalisisClusteringError as e:
+            return Response({
+                'error': str(e),
+                'message': e.message,
+                'code': status.HTTP_400_BAD_REQUEST
+            }, status=status.HTTP_400_BAD_REQUEST)
 
         except Exception as e:
             return Response({
