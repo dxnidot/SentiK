@@ -8,3 +8,6 @@
   directamente.
 - Nunca invocar Copilot con `--allow-all-tools`. Siempre permisos
   explícitos vía `--allow-tool`.
+- En los mensajes de commit y en las descripciones de PR no incluyas
+  Co-Authored-By, Claude-Session, "Generated with Claude Code" ni
+  ninguna otra línea de atribución a una IA.
