@@ -1,5 +1,16 @@
 # Diagnóstico — TT-API (analizador de sentimiento con K-means)
 
+> **Nota de reordenamiento (2026-12-13):** este diagnóstico describe la
+> estructura *anterior* al reordenamiento de carpetas: un único app Django
+> llamado `ttapi/` que mezclaba configuración (`settings.py`, `urls.py`,
+> `asgi.py`, `wsgi.py`), autenticación/usuario, el dominio de análisis de
+> sentimiento (`models.py`, `views.py`, `kmeans.py`, `lexicon.py`) y datos
+> sueltos (`Frases.txt`, `LexiconSimple.csv`), todo en el mismo directorio.
+> Las rutas de archivo citadas abajo (`ttapi/...`) son las de ese momento;
+> tras el reordenamiento ahora viven en `config/`, `accounts/` y
+> `analysis/` (con `analysis/engines/` y `analysis/data/`). El diagnóstico
+> en sí sigue siendo válido, solo cambiaron las rutas.
+
 > Fase 1 del plan acordado. Todo lo descrito aquí fue comprobado corriendo el
 > código (servidor Django real, peticiones HTTP reales) salvo que se indique
 > expresamente como "supuesto" o "no verificado". No se modificó ningún
