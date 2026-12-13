@@ -166,6 +166,18 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
     ),
+    'DEFAULT_THROTTLE_CLASSES': (
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+    ),
+    # Por defecto, 20/min para anonimos y 60/min para autenticados; se
+    # pueden ajustar por variable de entorno sin tocar codigo. Cubre los
+    # endpoints AllowAny (clustering, simulacion) y de paso a todos los
+    # demas, al ser el limite por defecto de DRF.
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': os.environ.get('DRF_THROTTLE_ANON_RATE', '20/min'),
+        'user': os.environ.get('DRF_THROTTLE_USER_RATE', '60/min'),
+    },
 }
 
 # JWT settings for token expiration
